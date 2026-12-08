@@ -2,17 +2,16 @@ import { useMemo, useState } from "react";
 import { Check, SlidersHorizontal } from "lucide-react";
 import { styles } from "../lib/styles";
 import { COLORS } from "../lib/constants";
-import { fmtDate, computePersonalRecords, pickRecordNames } from "../lib/utils";
+import { fmtDate, computePersonalRecords, pickRecordNames, setLoadLabel } from "../lib/utils";
 import { Modal } from "./Modal";
 
-// Valeur affichée d'un record : la charge en gros, les reps en dessous.
+// Valeur affichée d'un record : la valeur principale en gros, le détail en dessous.
 function recordValue({ kind, set }) {
-  if (kind === "time") return { main: `${set.seconds} s`, sub: null };
+  // Version aérée pour l'affichage en grand : "PDC +10 kg", "110 kg".
+  const raw = setLoadLabel(set);
+  const load = raw && raw.replace("PDC+", "PDC +").replace("PDC-", "PDC −").replace(/kg$/, " kg");
+  if (kind === "time") return { main: `${set.seconds} s`, sub: load ? `× ${load}` : null };
   if (kind === "reps") return { main: `${set.reps} reps`, sub: "poids du corps" };
-  const load =
-    set.weightType === "bodyweight_plus" ? `PDC +${set.weight} kg` :
-    set.weightType === "assisted" ? `PDC −${set.weight} kg` :
-    `${set.weight} kg`;
   return { main: load, sub: `× ${set.reps} rep${Number(set.reps) > 1 ? "s" : ""}` };
 }
 

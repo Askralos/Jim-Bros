@@ -244,7 +244,7 @@ export function computeProfileInsights(userId, entries, sessions) {
 // - avec une charge (externe, lestée...) : la plus lourde (charge effective, donc
 //   lest + poids du corps), à égalité celle avec le plus de reps ;
 // - au poids du corps uniquement : le plus de reps ;
-// - en temps uniquement (gainage...) : le plus long.
+// - en temps uniquement (gainage, isométrie...) : le plus long, à égalité le plus lourd.
 // entries : [{ sessionId, bodyweightKg, exercises }] ; sessions : [{ id, date }].
 // Renvoie { [nom]: { set, kind: "load"|"reps"|"time", date, sessionId, sessionCount } }.
 export function computePersonalRecords(entries, sessions) {
@@ -269,7 +269,7 @@ export function computePersonalRecords(entries, sessions) {
     let kind, pool, score;
     if (weighted.length) { kind = "load"; pool = weighted; score = (c) => [c.load, Number(c.set.reps)]; }
     else if (reps.length) { kind = "reps"; pool = reps; score = (c) => [Number(c.set.reps), 0]; }
-    else { kind = "time"; pool = candidates; score = (c) => [Number(c.set.seconds), 0]; }
+    else { kind = "time"; pool = candidates; score = (c) => [Number(c.set.seconds), c.load]; }
     // À score égal, la plus ancienne garde le record (c'est là qu'il a été établi).
     const best = pool.reduce((a, c) => {
       const [a1, a2] = score(a), [c1, c2] = score(c);
@@ -303,13 +303,22 @@ export const isSetFilled = (s) => {
 // contextuelles complètes, juste une lecture rapide).
 export function formatSet(s) {
   if (!isSetFilled(s)) return "à remplir";
-  if (s.mode === "time") return `${s.seconds}s`;
-  const suffix =
-    s.weightType === "bodyweight" ? " PDC" :
-    s.weightType === "bodyweight_plus" ? ` PDC+${s.weight}kg` :
-    s.weightType === "assisted" ? ` PDC-${s.weight}kg` :
-    `×${s.weight}kg`;
-  return `${s.reps}${suffix}`;
+  const load = setLoadLabel(s);
+  if (s.mode === "time") return load ? `${s.seconds}s×${load}` : `${s.seconds}s`;
+  if (!load) return `${s.reps} reps`;
+  return s.weightType === "external" ? `${s.reps}×${load}` : `${s.reps} ${load}`;
+}
+
+// Charge d'une série en texte ("30kg", "PDC", "PDC+10kg", "PDC-15kg"), ou null s'il
+// n'y a rien à afficher : charge externe vide, ou série en temps au poids du corps
+// (une planche "PDC" n'apprend rien). Vaut pour les séries en reps comme en temps
+// (isométrie lestée : "15s×30kg").
+export function setLoadLabel(s) {
+  const w = s.weight === "" || s.weight == null ? null : Number(s.weight);
+  if (s.weightType === "bodyweight") return s.mode === "time" ? null : "PDC";
+  if (s.weightType === "bodyweight_plus") return w ? `PDC+${w}kg` : s.mode === "time" ? null : "PDC";
+  if (s.weightType === "assisted") return w ? `PDC-${w}kg` : s.mode === "time" ? null : "PDC";
+  return w != null ? `${w}kg` : null;
 }
 
 // Historique par exercice d'un user : { [nomExercice]: [{date, sessionId, setIndex, reps, weight}, ...] }

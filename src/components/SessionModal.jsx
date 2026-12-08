@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown, Calendar, Clock, Link2 } from "lucide-react";
 import { styles } from "../lib/styles";
 import { COLORS, feelingLabel } from "../lib/constants";
-import { fmtDate, fmtTime, fmtDuration, groupSupersets, groupDrops, formatSet, isSetFilled } from "../lib/utils";
+import { fmtDate, fmtTime, fmtDuration, groupSupersets, groupDrops, formatSet, isSetFilled, setLoadLabel } from "../lib/utils";
 import { Avatar } from "./Avatar";
 import { SessionTypeBadges } from "./SessionTypes";
 import { Modal } from "./Modal";
@@ -63,11 +63,7 @@ function SetChip({ number, s, drops = [] }) {
     borderRadius: 8, padding: "5px 9px", minWidth: isTime ? 56 : 74,
     background: hasTarget ? targetTint(mainValue, s.targetMin, s.targetMax) : COLORS.surface2,
   };
-  const loadLabel =
-    s.weightType === "bodyweight" ? "PDC" :
-    s.weightType === "bodyweight_plus" ? `PDC +${s.weight}kg` :
-    s.weightType === "assisted" ? `PDC −${s.weight}kg` :
-    `${s.weight}kg`;
+  const load = setLoadLabel(s);
   if (!isSetFilled(s)) {
     return (
       <div style={{ ...cardStyle, background: "transparent", border: `1px dashed ${COLORS.line}` }}>
@@ -81,11 +77,8 @@ function SetChip({ number, s, drops = [] }) {
     <div style={cardStyle}>
       <div style={{ fontSize: 9.5, color: COLORS.muted, marginBottom: 2 }}>Série {number}{drops.length ? " · dropset" : ""}</div>
       <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>
-        {isTime ? (
-          `${s.seconds}s`
-        ) : (
-          <>{s.reps} reps <span style={{ fontWeight: 400, color: COLORS.muted }}>×</span> {loadLabel}</>
-        )}
+        {isTime ? `${s.seconds}s` : `${s.reps} reps`}
+        {load && <> <span style={{ fontWeight: 400, color: COLORS.muted }}>×</span> {load}</>}
       </div>
       {drops.map((d, k) => (
         <div key={k} style={{ fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", marginTop: 1 }}>

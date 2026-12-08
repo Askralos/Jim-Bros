@@ -18,6 +18,7 @@ import {
   moveExercise,
   computePersonalRecords,
   pickRecordNames,
+  setLoadLabel,
 } from "./utils";
 
 describe("presetToExercises", () => {
@@ -305,5 +306,19 @@ describe("computePersonalRecords (PR automatiques)", () => {
   it("pickRecordNames : la sélection du user, sinon les plus pratiqués", () => {
     expect(pickRecordNames(rec, ["Gainage", "Inconnu"])).toEqual(["Gainage"]);
     expect(pickRecordNames(rec, null, 2)).toEqual(["Gainage", "Pompes"]);
+  });
+});
+
+describe("charge des séries en temps (isométrie lestée)", () => {
+  it("affiche la charge avec le temps, et rien de plus au poids du corps", () => {
+    expect(formatSet({ mode: "time", seconds: 15, weightType: "external", weight: "30" })).toBe("15s×30kg");
+    expect(formatSet({ mode: "time", seconds: 45, weightType: "external", weight: "" })).toBe("45s");
+    expect(formatSet({ mode: "time", seconds: 60, weightType: "bodyweight", weight: null })).toBe("60s");
+    expect(formatSet({ mode: "time", seconds: 20, weightType: "bodyweight_plus", weight: 10 })).toBe("20s×PDC+10kg");
+  });
+  it("séries en reps : formats inchangés, et plus de 'nullkg' sans charge", () => {
+    expect(formatSet({ mode: "reps", reps: 8, weightType: "bodyweight_plus", weight: 5 })).toBe("8 PDC+5kg");
+    expect(formatSet({ mode: "reps", reps: 10, weightType: "external", weight: null })).toBe("10 reps");
+    expect(setLoadLabel({ mode: "reps", weightType: "assisted", weight: 15 })).toBe("PDC-15kg");
   });
 });
